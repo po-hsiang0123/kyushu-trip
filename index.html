@@ -1,7 +1,7 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content="noindex,nofollow"><meta name=referrer content=no-referrer><title>旅行手帳</title><style>body{margin:12vh auto;padding:1rem;max-width:34rem;background:#faf6ee;color:#514538;font:18px/1.7 system-ui}input,textarea,button{box-sizing:border-box;width:100%;padding:14px;font:inherit;border:1px solid #b2a291;border-radius:10px}button{background:#476878;color:white;margin:12px 0}textarea{height:150px}</style><h2>旅行手帳</h2><p id="msg">請使用包含 # 後面整串字元的完整分享連結開啟。</p><script>
 onhashchange=()=>location.reload();
 (async()=>{
-const key=location.hash.slice(1);
+const key=location.hash.slice(1).split('/')[0];
 if(!key)return;
 try{
 const decode=x=>Uint8Array.from(atob(x.replace(/-/g,'+').replace(/_/g,'/')),v=>v.charCodeAt(0));
@@ -9,5 +9,21 @@ const data=decode("SxOySHZVAsFd6uyMetDHDKCpdH602BNqHdIHtG_DalW8UfHWXiNEjuQTfXMRX
 const secret=await crypto.subtle.importKey("raw",decode(key),"AES-GCM",false,["decrypt"]);
 const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:data.slice(0,12)},secret,data.slice(12));
 document.open();document.write(new TextDecoder().decode(plain));document.close();
+const targets=new Map();
+for(const a of document.querySelectorAll('a[href^="#"]')){
+ const id=a.getAttribute('href').slice(1);
+ const dest=document.getElementById(id);
+ if(!dest)continue;
+ targets.set(id,dest);
+ a.setAttribute('href','#'+key+'/'+id);
+}
+function navigate(){
+ const [token,id]=location.hash.slice(1).split('/');
+ if(token!==key){location.reload();return;}
+ if(targets.has(id))targets.get(id).scrollIntoView({block:'start'});
+ else window.scrollTo(0,0);
+}
+window.onhashchange=navigate;
+if(location.hash.includes('/'))requestAnimationFrame(navigate);
 }catch(e){document.getElementById('msg').textContent="無法解密，請確認使用 HTTPS 與完整連結。"}
 })();</script>
